@@ -1,0 +1,15 @@
+{
+  "name": "rowproof",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Check that edits follow stable row IDs through sorting and filtering.",
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "exports": "./src/rowproof.mjs",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "demo": "node examples/playwright.mjs"
+  },
+  "devDependencies": {"playwright": "1.66.1"}
+}

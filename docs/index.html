@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RowProof</title>
+<style>
+:root{--paper:#fbf8f2;--ink:#19223e;--blue:#3846da;--coral:#ec684e;--muted:#565e71;--line:#dcdad5;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(1120px,92%);margin:auto}
+header,footer,.bar,.brand,.actions,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.bar{justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:24px;font-weight:800;letter-spacing:-1.2px}
+.mark{display:block;width:32px;height:32px;background:linear-gradient(var(--blue) 25%,transparent 25% 37.5%,var(--coral) 37.5% 62.5%,transparent 62.5% 75%,var(--blue) 75%);transform:skew(-10deg)}
+a{color:var(--blue);text-underline-offset:4px;font-size:14px;font-weight:650}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(48px,5.1vw,74px);line-height:1;letter-spacing:-.066em;margin:15px 0 20px}
+h1 em{font:italic 1.1em/.98 Georgia,serif;color:var(--blue);letter-spacing:-.055em}
+h2{font-size:28px;line-height:1.2;letter-spacing:-1px}
+p{color:var(--muted)}
+.label{font:700 12px/1.5 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.hero{display:grid;grid-template-columns: .93fr 1.07fr;align-items:center;gap:5%;padding:42px 0}
+.hero p{max-width:44ch}
+.actions{margin-top:24px;gap:8px}
+button,select,input{font:inherit;border:1px solid #c7c9cf;background:var(--white);color:var(--ink);border-radius:8px;padding:9px 13px;min-height:42px;max-width:100%}
+button,select{cursor:pointer;font-size:14px;font-weight:650}
+button:hover,select:hover{border-color:var(--blue);color:var(--blue)}
+button.primary,button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+button.primary:hover,button[aria-pressed=true]:hover{background:#2732b3}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button:disabled{cursor:wait;opacity:.65}
+.report{background:var(--ink);color:white;border-radius:20px;padding:clamp(18px,2.4vw,32px)}
+.report p,.report .label{color:#c2c8e2}
+.report .bar{gap:6px}
+#badge{font:bold 12px var(--mono);background:#ffd6c8;color:#802b1d;border-radius:5px;padding:6px 9px}
+#badge.pass{background:#bbf1de;color:#174c40}
+.trace{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px;margin:20px 0}
+.trace div:last-child{text-align:right}
+.trace strong{display:block;font:700 clamp(36px,4.6vw,64px)/1.1 var(--mono);letter-spacing:-.06em}
+.trace b{font-size:32px;color:#c2c8e2}
+#saved{color:#ff947b}
+#saved.pass{color:#a7edcf}
+.report p{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+#comparison{color:white;border-top:1px solid #444d6a;padding-top:14px;margin-top:14px;font:500 15px/1.5 system-ui,sans-serif}
+#repro{margin-top:10px;color:#ffddae}
+.lab{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,1fr);gap:24px;align-items:start;border-top:1px solid var(--line);padding:32px 0}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tools,aside{padding:22px}
+.controls{gap:8px;margin-top:18px}
+.controls span{margin-left:auto}
+select{min-width:154px}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{padding:9px 22px;border-top:1px solid var(--line)}
+thead{background:#f4f2ed;color:var(--muted)}
+tbody th{font:600 16px var(--mono)}
+td:nth-child(2){width:100%;padding-inline:0}
+td input{width:100%;min-width:0;padding:7px 10px}
+td button{color:var(--blue)}
+tr[data-changed=true]{background:#e8ebff}
+tr[data-changed=wrong]{background:#ffe1d9}
+aside h2{margin:8px 0 12px}
+aside p{font-size:15px}
+aside .label{color:var(--blue)}
+aside h3{font-size:16px;margin:20px 0 6px}
+aside button{margin-top:16px}
+#receipt{font:600 15px/1.65 var(--mono);white-space:pre-line;overflow-wrap:anywhere;padding:15px;background:#eef0ff;color:#2632a2;border-radius:9px;margin-top:16px}
+#receipt.error{background:#ffe1d9;color:#822916}
+#storage{margin-top:18px;font-size:13px}
+footer{padding:20px 0 36px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+@media(max-width:850px){.hero,.lab{grid-template-columns:1fr;gap:24px}.hero{padding:28px 0}.hero p{max-width:58ch}.trace strong{font-size:clamp(36px,9vw,58px)}aside{grid-row:1}.lab{padding-top:24px}.report{padding:22px}}
+@media(max-width:520px){.tools,aside,.report{padding:16px}th,td{padding:8px}td button{padding-inline:10px}.controls span{display:none}.controls button,.actions button{flex:auto;padding-inline:8px}.trace{gap:4px}.trace b{font-size:22px}.trace .label{font-size:10px}.brand{font-size:21px}header{padding:16px 0}.label{font-size:11px}h1{font-size:44px}.bar{gap:10px}h2{font-size:24px}select{min-width:0}.tools .bar>*{flex:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true"></span>RowProof</div>
+  <a href="https://github.com/snopshot26/rowproof">SnopShot ↗</a>
+</header>
+<main>
+  <section class="hero" aria-label="Automated comparison">
+    <div>
+      <div class="label">01 / Automated check</div>
+      <h1>Which row<br>did you <em>save?</em></h1>
+      <p>Filter to group B and mark B006 as Reviewed. RowProof checks every row after reload to see where the edit landed.</p>
+      <div class="actions">
+        <button class="primary" id="run">Run both checks</button>
+        <button id="minimize">Minimize steps</button>
+      </div>
+    </div>
+    <div class="report" aria-live="polite" aria-atomic="true">
+      <div class="bar"><span class="label">By visible index</span><span id="badge">Checking…</span></div>
+      <div class="trace">
+        <div><span class="label">Intended</span><strong id="target">—</strong></div>
+        <b aria-hidden="true">→</b>
+        <div><span class="label">Changed</span><strong id="saved">—</strong></div>
+      </div>
+      <p id="steps"></p>
+      <p id="comparison"></p>
+      <p id="repro" hidden></p>
+    </div>
+  </section>
+  <section class="lab" aria-label="Interactive fixture">
+    <div class="panel">
+      <div class="tools">
+        <div class="bar">
+          <h2>Live table</h2>
+          <select id="mode" aria-label="Save by">
+            <option value="index">By visible index</option>
+            <option value="id">By stable ID</option>
+          </select>
+        </div>
+        <div class="controls">
+          <button id="filter" aria-pressed="false">B only</button>
+          <button id="sort" aria-pressed="false">Reverse</button>
+          <button id="reset">Reset</button>
+          <span id="count" class="label"></span>
+        </div>
+      </div>
+      <table aria-label="Synthetic rows">
+        <thead><tr class="label"><th scope="col">ID</th><th scope="col">Status</th><th scope="col">Edit</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <aside class="panel">
+      <div class="label">02 / Try it yourself</div>
+      <h2>Follow the edit</h2>
+      <p>Turn on <b>B only</b>. Type Reviewed in B006 and save. The first visible row now has a different ID from the first stored row.</p>
+      <div id="receipt" role="status">Waiting for a save.</div>
+      <button id="reload">Reload saved rows</button>
+      <h3>Compare the fix</h3>
+      <p>Reset the rows, choose <b>By stable ID</b> and repeat. Try reversing the order before saving, too.</p>
+      <h3>How the checks work</h3>
+      <p>Each automated check uses a fresh copy of the table. It reverses the order, reloads, then filters. Choose <b>Minimize steps</b> to remove actions while preserving the same wrong edit.</p>
+      <p id="storage"></p>
+    </aside>
+  </section>
+</main>
+<footer><span>RowProof · Ten synthetic rows · Works offline</span><span>Dashed borders mark drafts. Reload discards drafts. Reset restores Pending.</span></footer>
+<script type="module">
+function validName(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function copyScenario(scenario) {
+  const { actions, id, value } = scenario ?? {};
+  if (!validName(id)) throw new TypeError('Scenario id must be a nonempty string');
+  if (typeof value !== 'string') throw new TypeError('Scenario value must be a string');
+  if (!Array.isArray(actions)) throw new TypeError('Scenario actions must be an array');
+  const steps = [...actions];
+  if (!steps.every(validName)) throw new TypeError('Actions must be nonempty strings');
+  return { actions: steps, id, value };
+}
+
+// Copy primitives immediately. Some adapters expose their live, mutable rows.
+function readRows(rows, phase, intended) {
+  if (!Array.isArray(rows)) throw new TypeError(`${phase} snapshot must be an array`);
+  const values = new Map();
+  for (const row of rows) {
+    const { id, value } = row ?? {};
+    if (!validName(id) || typeof value !== 'string') {
+      throw new TypeError(`${phase} snapshot needs a nonempty string id and string value per row`);
+    }
+    if (values.has(id)) throw new Error(`Duplicate id ${id} in ${phase} snapshot`);
+    values.set(id, value);
+  }
+  if (!values.has(intended)) throw new Error(`Missing target ${intended} in ${phase} snapshot`);
+  return values;
+}
+
+function asRows(values) {
+  return Array.from(values, ([id, value]) => ({ id, value }));
+}
+
+function classify(changed, id, persisted, requested) {
+  if (!changed.length) return 'no-change';
+  if (!changed.includes(id)) return 'wrong-row';
+  if (persisted !== requested) {
+    return changed.length === 1 ? 'wrong-value' : 'wrong-value-and-extra-rows';
+  }
+  return changed.length === 1 ? 'ok' : 'extra-rows';
+}
+
+/** Run one edit on a disposable fixture. Invalid evidence rejects the probe. */
+async function probe(adapter, scenario) {
+  const { actions, id, value } = copyScenario(scenario);
+  await adapter.reset();
+  const before = readRows(await adapter.snapshot(), 'initial', id);
+  if (before.get(id) === value) {
+    throw new Error(`Target ${id} already has the requested value`);
+  }
+
+  for (const action of actions) await adapter.act(action);
+  await adapter.edit(id, value);
+  await adapter.reload();
+  const after = readRows(await adapter.snapshot(), 'reloaded', id);
+  const changed = [];
+  for (const [key, original] of before) {
+    if (!after.has(key)) throw new Error(`Row membership changed: missing id ${key}`);
+    if (after.get(key) !== original) changed.push(key);
+  }
+  if (after.size !== before.size) throw new Error('Row membership changed: unexpected new rows');
+
+  const reason = classify(changed, id, after.get(id), value);
+  return {
+    ok: reason === 'ok', intended: id, changed: changed.sort(),
+    before: asRows(before), after: asRows(after), reason,
+  };
+}
+
+/** Greedily reduce a deterministic failure until no single action can be removed. */
+async function minimize(adapter, scenario) {
+  let current = copyScenario(scenario);
+  let result = await probe(adapter, current);
+  if (result.ok) return { scenario: current, result };
+
+  let index = 0;
+  while (index < current.actions.length) {
+    const actions = current.actions.filter((_, i) => i !== index);
+    const candidate = { ...current, actions };
+    index++;
+    let trial;
+    try {
+      trial = await probe(adapter, candidate);
+    } catch {
+      // Removing a prerequisite may make the edit impossible to run.
+      continue;
+    }
+    if (trial.reason !== result.reason || trial.changed.length !== result.changed.length) continue;
+    if (!trial.changed.every((id, i) => id === result.changed[i])) continue;
+
+    current = candidate;
+    result = trial;
+    index = 0; // A later deletion may have made an earlier action redundant.
+  }
+  return { scenario: current, result };
+}
+
+
+{
+  const get = id => document.getElementById(id);
+  const fresh = () => Array.from({length: 10}, (_, i) => ({
+    id: (i < 5 ? 'A' : 'B') + String(i + 1).padStart(3, '0'), value: 'Pending'
+  }));
+  const copy = rows => rows.map(row => ({...row}));
+  const storageKey = 'rowproof.playground.synthetic.v1';
+  let persistent = true;
+  function memoryOnly() {
+    persistent = false;
+    get('storage').textContent = 'Storage unavailable. Saves last until you refresh this page.';
+  }
+  function readRows(fallback) {
+    if (!persistent) return fallback;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw === null) return fresh();
+      const data = JSON.parse(raw);
+      const rows = fresh();
+      if (!Array.isArray(data) || data.length !== rows.length ||
+          !rows.every((row, i) => row.id === data[i]?.id && typeof data[i].value === 'string')) {
+        throw new Error('Unexpected synthetic row data');
+      }
+      rows.forEach((row, i) => { row.value = data[i].value; });
+      return rows;
+    } catch { memoryOnly(); return fallback; }
+  }
+  function writeRows(rows) {
+    if (!persistent) return;
+    try { localStorage.setItem(storageKey, JSON.stringify(rows)); }
+    catch { memoryOnly(); }
+  }
+
+  // The playground and both automated checks use this same pair of save paths.
+  function fixture(mode, rows = fresh()) {
+    let filtered = false, reversed = false;
+    function visible() {
+      const view = rows.filter(row => !filtered || row.id.startsWith('B'));
+      return reversed ? view.reverse() : view;
+    }
+    return {
+      visible,
+      reset() { rows = fresh(); this.reload(); },
+      reload() { filtered = reversed = false; },
+      snapshot() { return copy(rows); },
+      act(action) {
+        if (action === 'filter') filtered = !filtered;
+        else if (action === 'sort') reversed = !reversed;
+        else if (action === 'reload') this.reload();
+        else throw new Error('Unknown action');
+      },
+      edit(id, value) {
+        const index = visible().findIndex(row => row.id === id);
+        if (index < 0) throw new Error('Target is hidden');
+        const target = mode() === 'index' ? rows[index] : rows.find(row => row.id === id);
+        const previous = target.value;
+        target.value = value;
+        return {saved: target.id, previous};
+      },
+      get filtered() { return filtered; },
+      get reversed() { return reversed; }
+    };
+  }
+
+  get('storage').textContent = 'Saved locally in this browser. Use sample values only.';
+  const live = rows => fixture(() => get('mode').value, rows);
+  let table = live(readRows(fresh()));
+  const drafts = new Map();
+  let lastSave;
+  function save(id, value) {
+    // Merge this edit into the most recently stored rows, keeping the view.
+    const filtered = table.filtered, reversed = table.reversed;
+    table = live(readRows(table.snapshot()));
+    if (filtered) table.act('filter');
+    if (reversed) table.act('sort');
+    const {saved, previous} = table.edit(id, value);
+    lastSave = {id, saved, previous, value};
+    drafts.delete(id);
+    writeRows(table.snapshot());
+    render();
+  }
+  function receipt() {
+    if (!lastSave) return;
+    const {id, saved, previous, value} = lastSave;
+    const note = get('receipt');
+    note.classList.toggle('error', id !== saved);
+    note.textContent = (id === saved ? 'Correct row' : 'Wrong row') +
+      ' · ' + id + ' → ' + saved + '\n' +
+      (previous === value ? 'Value unchanged.' : JSON.stringify(previous) + ' → ' + JSON.stringify(value)) +
+      (table.visible().some(row => row.id === saved) ? '' : '\nSaved row hidden by filter.');
+  }
+  function render() {
+    receipt();
+    const body = document.querySelector('tbody');
+    body.replaceChildren();
+    const rows = table.visible();
+    get('count').textContent = rows.length + ' of 10 rows';
+    get('filter').setAttribute('aria-pressed', String(table.filtered));
+    get('sort').setAttribute('aria-pressed', String(table.reversed));
+    for (const {id, value} of rows) {
+      const tr = body.insertRow();
+      tr.dataset.id = id;
+      if (lastSave?.saved === id) tr.dataset.changed = lastSave.id === id ? 'true' : 'wrong';
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = id;
+      tr.append(label);
+      const input = document.createElement('input');
+      input.setAttribute('aria-label', 'Status of ' + id);
+      input.value = drafts.get(id) ?? value;
+      const mark = () => {
+        input.style.borderStyle = drafts.has(id) ? 'dashed' : '';
+        input.title = drafts.has(id) ? 'Unsaved draft' : '';
+      };
+      input.oninput = () => {
+        if (input.value === value) drafts.delete(id);
+        else drafts.set(id, input.value);
+        mark();
+      };
+      mark();
+      tr.insertCell().append(input);
+      const button = document.createElement('button');
+      button.textContent = 'Save';
+      button.setAttribute('aria-label', 'Save ' + id);
+      button.onclick = () => save(id, input.value);
+      input.onkeydown = event => {
+        if (event.key === 'Enter' && !event.isComposing) button.click();
+      };
+      tr.insertCell().append(button);
+    }
+  }
+  for (const action of ['filter', 'sort']) {
+    get(action).onclick = () => { table.act(action); render(); };
+  }
+  get('reset').onclick = () => {
+    table.reset();
+    drafts.clear();
+    writeRows(table.snapshot());
+    lastSave = undefined;
+    get('receipt').classList.remove('error');
+    get('receipt').textContent = 'All ten rows reset.';
+    render();
+  };
+  get('reload').onclick = () => {
+    table = live(readRows(table.snapshot()));
+    drafts.clear();
+    const stored = table.snapshot().find(row => row.id === lastSave?.saved);
+    if (stored?.value !== lastSave?.value) lastSave = undefined;
+    get('receipt').classList.remove('error');
+    get('receipt').textContent = 'Reloaded all ten rows.';
+    render();
+  };
+  render();
+
+  async function check(reduce) {
+    const scenario = {actions: ['sort', 'reload', 'filter'], id: 'B006', value: 'Reviewed'};
+    const steps = actions => actions.map(a => ({sort: 'Reverse', reload: 'Reload', filter: 'B only'})[a]).join(' → ');
+    get('run').disabled = get('minimize').disabled = true;
+    get('repro').hidden = true;
+    try {
+      const bug = await probe(fixture(() => 'index'), scenario);
+      const fix = await probe(fixture(() => 'id'), scenario);
+      get('target').textContent = bug.intended;
+      get('saved').textContent = bug.changed.join(', ') || 'None';
+      get('badge').textContent = bug.ok ? 'Match' : 'Mismatch';
+      for (const id of ['badge', 'saved']) get(id).classList.toggle('pass', bug.ok);
+      get('steps').textContent = steps(scenario.actions) + ' → Save → Reload';
+      get('comparison').textContent = 'By stable ID · ' + (fix.ok ? 'Match' : 'Mismatch') +
+        ' · ' + fix.intended + ' → ' + (fix.changed.join(', ') || 'None');
+      if (reduce && !bug.ok) {
+        const minimal = await minimize(fixture(() => 'index'), scenario);
+        get('repro').textContent = scenario.actions.length + ' actions reduced to ' + minimal.scenario.actions.length +
+          ' · ' + steps(minimal.scenario.actions) + ' → Save ' + minimal.scenario.id +
+          ' → Reload → Changed ' + minimal.result.changed.join(', ');
+        get('repro').hidden = false;
+      }
+    } catch (error) {
+      get('badge').textContent = 'Check failed';
+      get('comparison').textContent = error.message;
+    } finally {
+      get('run').disabled = get('minimize').disabled = false;
+    }
+  }
+  get('run').onclick = () => check(false);
+  get('minimize').onclick = () => check(true);
+  check(false);
+}
+</script>
+</body>
+</html>
